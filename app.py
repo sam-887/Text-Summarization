@@ -1,11 +1,29 @@
+import os
+
 import pandas as pd
 import streamlit as st
 
 from document_processing.pdf_reader import extract_pdf_details
 from document_processing.text_preprocessing import clean_text, split_into_chunks, text_stats
-from summarization.abstractive import DEFAULT_MODEL, get_available_models, summarize_long_document
+from summarization.abstractive import (
+    DEFAULT_MODEL,
+    get_available_models,
+    has_local_transformers,
+    summarize_long_document,
+)
 from summarization.evaluation import rouge_scores
 from summarization.extractive import extractive_summary
+
+
+def _get_configured_hf_token() -> str:
+    """Read HF_API_TOKEN from environment variables or Streamlit secrets."""
+    env_token = os.environ.get("HF_API_TOKEN", "").strip()
+    if env_token:
+        return env_token
+    try:
+        return str(st.secrets.get("HF_API_TOKEN", "")).strip()
+    except Exception:
+        return ""
 
 SAMPLE_ARTICLE = """Artificial intelligence is transforming how students, researchers, and professionals process large volumes of written information. Every day, organizations publish thousands of research papers, technical reports, policy briefs, and meeting transcripts. Reading every document in full is often impractical, which makes automated text summarization an essential tool for rapid comprehension.
 
@@ -55,6 +73,7 @@ with st.sidebar:
         max_words = 120
         chunk_size = 750
         two_stage = False
+        hf_token = ""
     else:
         available_models = get_available_models()
         model_options = list(available_models.keys())
@@ -91,6 +110,22 @@ with st.sidebar:
             key="two_stage_refine",
             help="For multi-chunk documents, run a second pass to merge chunk summaries.",
         )
+        configured_token = _get_configured_hf_token()
+        local_ml_ready = has_local_transformers()
+        hf_token = configured_token
+        if configured_token:
+            st.caption("Backend: Hugging Face Inference API (token configured)")
+        elif local_ml_ready:
+            st.caption("Backend: Local PyTorch / Transformers")
+        else:
+            hf_token = st.text_input(
+                "Hugging Face API token",
+                type="password",
+                key="hf_api_token_input",
+                placeholder="hf_...",
+                help="Required on Streamlit Community Cloud where PyTorch is not installed. "
+                "You can also set HF_API_TOKEN in App Settings -> Secrets.",
+            )
         ratio = 25
 
     st.space("small")
@@ -207,6 +242,7 @@ with col_input:
                                 model_name=model_name,
                                 two_stage=two_stage,
                                 progress_callback=_on_progress,
+                                api_token=hf_token or None,
                             )
                             progress_bar.empty()
                             st.session_state["model_used"] = model_name

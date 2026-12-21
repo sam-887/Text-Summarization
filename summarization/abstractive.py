@@ -4,35 +4,45 @@ from typing import Callable, Optional
 
 from document_processing.text_preprocessing import split_into_chunks
 
-DEFAULT_MODEL = "sshleifer/distilbart-cnn-12-6"
+DEFAULT_MODEL = "Falconsai/text_summarization"
 LOCAL_FINETUNED_DIR = Path("models/summarizer-finetuned")
 
 AVAILABLE_MODELS: dict[str, dict[str, str]] = {
-    "sshleifer/distilbart-cnn-12-6": {
-        "label": "DistilBART CNN (sshleifer/distilbart-cnn-12-6)",
-        "size": "~1.2 GB",
-        "license": "Apache-2.0",
-        "notes": "Balanced speed and quality for news and general articles.",
-    },
     "Falconsai/text_summarization": {
         "label": "Falconsai T5-Small (Falconsai/text_summarization)",
         "size": "~242 MB",
         "license": "Apache-2.0",
-        "notes": "Lightweight model, fastest on CPU.",
+        "notes": "Lightweight safetensors model; fastest on CPU and Streamlit Cloud.",
+    },
+    "sshleifer/distilbart-cnn-12-6": {
+        "label": "DistilBART CNN (sshleifer/distilbart-cnn-12-6)",
+        "size": "~1.2 GB",
+        "license": "Apache-2.0",
+        "notes": "Balanced speed and quality for news and general articles (needs >1.5 GB RAM).",
     },
     "facebook/bart-large-cnn": {
         "label": "BART Large CNN (facebook/bart-large-cnn)",
         "size": "~1.6 GB",
         "license": "MIT",
-        "notes": "Higher quality on long-form news, slower on CPU.",
+        "notes": "Higher quality on long-form news, slower on CPU (needs >2 GB RAM).",
     },
-    "google/pegasus-xsum": {
-        "label": "Pegasus XSum (google/pegasus-xsum)",
-        "size": "~2.2 GB",
+    "google/flan-t5-base": {
+        "label": "Flan-T5 Base (google/flan-t5-base)",
+        "size": "~990 MB",
         "license": "Apache-2.0",
-        "notes": "Very concise single-sentence/short abstract style.",
+        "notes": "General-purpose instruction-tuned seq2seq model (safetensors).",
     },
 }
+
+
+def has_local_transformers() -> bool:
+    """Return True if torch and transformers are installed for local inference."""
+    try:
+        import torch  # noqa: F401
+        import transformers  # noqa: F401
+        return True
+    except ImportError:
+        return False
 
 
 def get_available_models() -> dict[str, dict[str, str]]:
@@ -126,8 +136,26 @@ def summarize_long_document(
     model_name: str = DEFAULT_MODEL,
     two_stage: bool = False,
     progress_callback: Optional[Callable[[int, int], None]] = None,
+    api_token: Optional[str] = None,
 ) -> str:
     """Summarize a long document by chunking, with optional two-stage refinement."""
+    if api_token or not has_local_transformers():
+        from summarization.hf_inference import summarize_long_via_hf_api
+
+        if progress_callback is not None:
+            progress_callback(1, 2)
+        result = summarize_long_via_hf_api(
+            text,
+            model_name=model_name,
+            max_words=max_words,
+            chunk_size=chunk_size,
+            two_stage=two_stage,
+            api_token=api_token,
+        )
+        if progress_callback is not None:
+            progress_callback(2, 2)
+        return result
+
     chunks = split_into_chunks(text, max_words=chunk_size)
     if not chunks:
         return ""

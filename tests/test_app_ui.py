@@ -49,4 +49,4 @@ def test_app_switch_to_abstractive_settings():
     at = AppTest.from_file(APP_PATH, default_timeout=15).run()
     at.segmented_control(key="method_selector").set_value("Abstractive").run()
     assert not at.exception
-    assert at.selectbox(key="abstractive_model").value == "sshleifer/distilbart-cnn-12-6"
+    assert at.selectbox(key="abstractive_model").value == "Falconsai/text_summarization"
