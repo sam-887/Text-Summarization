@@ -112,20 +112,34 @@ with st.sidebar:
         )
         configured_token = _get_configured_hf_token()
         local_ml_ready = has_local_transformers()
-        hf_token = configured_token
-        if configured_token:
-            st.caption("Backend: Hugging Face Inference API (token configured)")
-        elif local_ml_ready:
-            st.caption("Backend: Local PyTorch / Transformers")
+        use_hf_api = st.toggle(
+            "Use Hugging Face Inference API",
+            value=bool(configured_token) or not local_ml_ready,
+            key="use_hf_api_toggle",
+            help="Recommended on Streamlit Community Cloud (1 GB RAM) for larger models. "
+            "Requires a free HF_API_TOKEN.",
+        )
+        hf_token = ""
+        if use_hf_api:
+            if configured_token:
+                hf_token = configured_token
+                st.caption("Inference backend: Hugging Face API (token from Secrets/env)")
+            else:
+                hf_token = st.text_input(
+                    "Hugging Face API token",
+                    type="password",
+                    key="hf_api_token_input",
+                    placeholder="hf_...",
+                    help="Get a free Read token at huggingface.co/settings/tokens, "
+                    "or add HF_API_TOKEN in Streamlit Cloud App Settings -> Secrets.",
+                )
         else:
-            hf_token = st.text_input(
-                "Hugging Face API token",
-                type="password",
-                key="hf_api_token_input",
-                placeholder="hf_...",
-                help="Required on Streamlit Community Cloud where PyTorch is not installed. "
-                "You can also set HF_API_TOKEN in App Settings -> Secrets.",
-            )
+            st.caption("Inference backend: Local PyTorch / Transformers")
+            if model_name != DEFAULT_MODEL:
+                st.caption(
+                    "Tip: On Streamlit Cloud's 1 GB RAM tier, Falconsai T5-Small is safest "
+                    "locally; enable Hugging Face Inference API for larger models."
+                )
         ratio = 25
 
     st.space("small")
@@ -225,6 +239,14 @@ with col_input:
                             with st.spinner("Selecting key sentences…"):
                                 summary = extractive_summary(cleaned, ratio=ratio)
                             st.session_state["model_used"] = "Frequency baseline"
+                        elif use_hf_api and not hf_token:
+                            st.warning(
+                                "Enter a Hugging Face API token in the sidebar (or add HF_API_TOKEN "
+                                "to Streamlit Secrets), or turn off 'Use Hugging Face Inference API' "
+                                "to run Falconsai T5-Small locally.",
+                                icon=":material/warning:",
+                            )
+                            st.stop()
                         else:
                             progress_bar = st.progress(0, text="Loading model and summarizing…")
 
