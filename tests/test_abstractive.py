@@ -21,7 +21,8 @@ def test_summarize_long_document_chunks_and_two_stage():
 
     progress_events = []
 
-    with patch("summarization.abstractive.abstractive_summary", side_effect=fake_abstractive):
+    with patch("summarization.abstractive.has_local_transformers", return_value=True), \
+         patch("summarization.abstractive.abstractive_summary", side_effect=fake_abstractive):
         result = summarize_long_document(
             long_text,
             max_words=30,

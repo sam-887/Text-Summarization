@@ -63,7 +63,7 @@ def summarize_long_via_hf_api(
     text: str,
     model_name: str = "sshleifer/distilbart-cnn-12-6",
     max_words: int = 120,
-    chunk_size: int = 750,
+    chunk_size: int = 250,
     two_stage: bool = False,
     api_token: Optional[str] = None,
 ) -> str:

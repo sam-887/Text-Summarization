@@ -121,7 +121,7 @@ def abstractive_summary(
             **inputs,
             max_new_tokens=max_new_tokens,
             min_new_tokens=min_new_tokens,
-            num_beams=4,
+            num_beams=2,
             early_stopping=True,
             no_repeat_ngram_size=3,
         )
@@ -132,7 +132,7 @@ def abstractive_summary(
 def summarize_long_document(
     text: str,
     max_words: int = 120,
-    chunk_size: int = 750,
+    chunk_size: int = 250,
     model_name: str = DEFAULT_MODEL,
     two_stage: bool = False,
     progress_callback: Optional[Callable[[int, int], None]] = None,

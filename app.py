@@ -98,15 +98,15 @@ with st.sidebar:
         )
         chunk_size = st.slider(
             "Chunk size for long documents (words)",
-            min_value=400,
-            max_value=900,
-            value=750,
+            min_value=150,
+            max_value=400,
+            value=250,
             step=50,
             key="chunk_size",
         )
         two_stage = st.toggle(
             "Two-stage refinement",
-            value=True,
+            value=False,
             key="two_stage_refine",
             help="For multi-chunk documents, run a second pass to merge chunk summaries.",
         )
