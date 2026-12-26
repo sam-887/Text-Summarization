@@ -7,3 +7,18 @@ venv/
 .pytest_cache/
 .DS_Store
 models/
+
+# Python virtual environments
+.venv/
+.venv312/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local secrets
+.streamlit/secrets.toml
+.env
